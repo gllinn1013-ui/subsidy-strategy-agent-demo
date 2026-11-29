@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>补贴策略运营 Agent · 交互 Demo</title>
+<style>
+:root{color-scheme:light;--ink:#162a24;--muted:#47625a;--line:#d8e5df;--paper:#edf4ef;--deep:#132f29;--accent:#c9f76c;--green:#006c51;--amber:#803b0a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.15;letter-spacing:-.04em}
+h2{font-size:1.48rem;line-height:1.35}
+h3{font-size:1.07rem;line-height:1.4}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;background:white;border:1px solid #a9c0b7;border-radius:9px;padding:7px 12px;font-weight:650}
+button:hover{background:#e2f4e9}
+button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+button.primary{background:var(--accent);border-color:#8eb949;color:#1a3218}
+button.primary:hover{background:#dafb94}
+button[disabled]{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid #2087c2;outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 42px));margin:auto}
+header{color:white;background:var(--deep)}
+.hero{padding:21px 0 34px}
+.line{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.brand,.tag{font-size:.875rem}
+.tag{border:1px solid #6a8f81;border-radius:100px;padding:2px 10px;color:#dbf4e9}
+.hero h1{margin-top:26px}
+.hero p{margin-top:12px;max-width:49rem;color:#daeae2}
+main{padding:19px 0 30px}
+.controls,.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.main-nav{margin-bottom:16px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(245px,1fr);gap:13px;align-items:start}
+.stack>*+*{margin-top:14px}
+.sub{color:var(--muted);font-size:.92rem;margin-top:4px}
+.kpis,.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.kpi{background:#edf6f0;border-radius:10px;padding:10px 12px;min-width:0}
+.kpi span{display:block;color:var(--muted);font-size:.875rem}
+.kpi strong{display:block;font-size:clamp(1rem,2.45vw,1.47rem);font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}
+.kpi small{display:block;color:var(--muted);margin-top:3px;font-size:.875rem}
+.notice{background:#ecf7ef;border-left:4px solid #528f6a;border-radius:7px;padding:9px 12px}
+.notice.warn{background:#fff3e4;border-color:#c67838}
+.notice strong{display:block}
+.notice p{margin-top:3px}
+.table{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.915rem}
+th,td{padding:7px 9px;border-bottom:1px solid #e1ebe5;text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:650}
+table .risk{color:var(--amber);font-weight:700}
+section[hidden]{display:none}
+.steps{list-style:none;padding:0;margin:0;color:var(--muted);gap:7px}
+.steps li{border:1px solid var(--line);border-radius:100px;padding:3px 9px;font-size:.875rem}
+.steps [aria-current=step]{background:#dff5cd;color:#254623;border-color:#a7ca98;font-weight:700}
+.steps li.step-link{padding:0;border:0}
+.steps button{border-radius:100px;padding:3px 9px;font-size:inherit}
+.choice{text-align:left;padding:11px;display:grid;align-content:start;gap:4px}
+.choice span{font-size:.875rem}
+.choice[aria-pressed=true] span{color:#ddf3e6}
+details summary{cursor:pointer;color:var(--green);font-weight:650}
+.foot{font-size:.875rem;color:var(--muted);margin-top:15px}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dashboard{border:1px solid var(--line);border-radius:13px;padding:16px;background:#f8fbf9}
+.chart-controls button{font-size:.875rem;padding:5px 10px}
+.chart{display:block;width:100%;height:250px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.875rem}
+.legend span::before{content:"";display:inline-block;width:19px;border-top:3px solid var(--green);vertical-align:middle;margin-right:6px}
+.legend .threshold::before{border-top:2px dashed #a45721}
+.legend .settlement::before{border-top:2px dotted var(--green)}
+.legend .forecast::before{border-top:3px dashed #315d9e}
+.legend .yesterday::before{border-top:2px dotted #64736e}
+.live-controls{justify-content:space-between}
+.live-chart{height:210px}
+select{background:#fff;border:1px solid #a9c0b7;border-radius:8px;padding:4px 8px}
+ul{margin:6px 0;padding-left:1.3rem}
+dl{margin:0}
+dt{font-weight:700}
+dd{margin:0 0 9px;color:var(--muted)}
+@media(max-width:740px){.wrap{width:calc(100% - 26px)}.grid{grid-template-columns:1fr}.panel{padding:15px}.hero{padding-bottom:25px}}
+@media(max-width:450px){.choices{grid-template-columns:1fr}.kpi{padding:7px}.kpi span,.kpi small{font-size:.78rem}}
+</style>
+<header>
+  <div class="wrap hero">
+    <div class="line"><span class="brand">策略运营工作台</span><span class="tag">模拟数据 · 交互 Demo</span></div>
+    <h1>补贴策略运营 Agent</h1>
+    <p>发现今日经营风险、检查优惠券是否正常在线，再把经营问题变成可上线、可监控、可复盘的策略实验。</p>
+  </div>
+</header>
+<main class="wrap">
+  <nav class="controls main-nav" aria-label="工作台">
+    <button data-view="ops" aria-pressed="true">经营监控与券策略巡检</button>
+    <button data-view="experiment" aria-pressed="false">策略实验闭环</button>
+  </nav>
+  <section id="ops" class="grid">
+    <div class="panel stack">
+      <div><h2>今日经营日报</h2><p class="sub">切换场景，体验同一套监控如何给出不同的运营动作。</p></div>
+      <div class="controls" aria-label="实时经营场景">
+        <button data-scenario="gmv" aria-pressed="true">GMV 达成有风险</button>
+        <button data-scenario="overspend" aria-pressed="false">预算预计超花</button>
+        <button data-scenario="steady" aria-pressed="false">双目标正常</button>
+      </div>
+      <div id="today" class="stack" aria-live="polite"></div>
+      <section class="dashboard stack" aria-labelledby="live-title">
+        <div><h3 id="live-title">实时累计趋势</h3><p class="sub">每推进一分钟，加入一条实测读数，并更新日终预测。</p></div>
+        <div class="controls live-controls">
+          <div class="controls chart-controls" id="live-metrics" aria-label="实时趋势指标">
+            <button data-live-metric="gmv" aria-pressed="true">GMV</button>
+            <button data-live-metric="spend" aria-pressed="false">补贴消耗</button>
+          </div>
+          <button id="advance">查看下一分钟</button>
+        </div>
+        <canvas id="live-chart" class="chart live-chart" role="img" aria-describedby="live-summary"></canvas>
+        <div class="legend"><span>今日实测</span><span class="forecast">今日拟合预测</span><span class="yesterday">昨日同期</span></div>
+        <p class="sub" id="live-summary" aria-live="polite"></p>
+      </section>
+      <div id="today-actions" class="stack"></div>
+      <details id="report">
+        <summary>查看日报推送预览</summary>
+        <div id="report-body" class="stack"></div>
+      </details>
+    </div>
+    <div class="stack">
+      <section class="panel stack" aria-labelledby="health-title">
+        <div><h2 id="health-title">T+2 经营健康度</h2><p class="sub">最近完整结算日 · 较前一结算日</p></div>
+        <div class="kpis" id="settled-kpis"></div>
+        <div class="notice warn"><strong>补贴集中度偏高</strong><p>数码配件使用 42% 的补贴，贡献 22% 的 GMV。ROI 为正，建议检查集中投放是否影响长期活跃。</p></div>
+        <details><summary>查看补贴健康与长期复购</summary><div class="table" id="health-table"></div><p class="sub">长期观察 RPG、复访和复购频次，避免用当天的 GMV 变化推断长期效果。</p></details>
+      </section>
+      <section class="panel stack" aria-labelledby="scan-title">
+        <div><h2 id="scan-title">券策略巡检</h2><p class="sub">检查全量策略的配置、在线、发放与核销。</p></div>
+        <div class="controls"><button id="scan" class="primary">扫描 4 个券策略</button></div>
+        <div id="scan-result" aria-live="polite"></div>
+      </section>
+    </div>
+  </section>
+  <section id="experiment" hidden>
+    <div class="panel stack">
+      <div><h2>12 月底 Margin 转正</h2><p class="sub">业务给定目标。当前 Margin 为 −0.80%，模拟演示如何定位缺口、选择券策略并用对照实验验证。</p></div>
+      <ol id="steps" class="steps" aria-label="实验进度"></ol>
+      <div id="stage" class="stack" aria-live="polite"></div>
+    </div>
+  </section>
+  <p class="foot">全站使用虚构数据。分钟推进、日报推送、券扫描、实验上线和结果均为模拟。无需输入任何业务数据。</p>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const kpi = (label, val, note = '') => '<div class="kpi"><span>' + label + '</span><strong>' + val + '</strong>' +
+  (note ? '<small>' + note + '</small>' : '') + '</div>';
+const table = (heads, rows) => '<div class="table"><table><thead><tr>' +
+  heads.map(label => '<th scope="col">' + label + '</th>').join('') + '</tr></thead><tbody>' +
+  rows.map(([first, ...rest]) => '<tr><th scope="row">' + first + '</th>' +
+  rest.map(value => '<td>' + value + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+const notice = (title, body, warn = false) => '<div class="notice' + (warn ? ' warn' : '') + '"><strong>' +
+  title + '</strong><p>' + body + '</p></div>';
+const fixed = (value, digits = 1) => value.toFixed(digits);
+const signed = (value, suffix) => (value >= 0 ? '+' : '−') + fixed(Math.abs(value), 2) + suffix;
+
+const scenarios = {
+  gmv: {current: 69, spend: 4.2, gmv: 92, eod: 5.4, step: 0.7, cost: 0.03},
+  overspend: {current: 83, spend: 5.5, gmv: 105, eod: 6.6, step: 0.8, cost: 0.06},
+  steady: {current: 78, spend: 4.6, gmv: 101, eod: 5.8, step: 0.8, cost: 0.04},
+};
+const limits = {gmv: 100, daily: 6, cycle: 42, priorSpend: 26.8};
+const historicalStrategy = (name, action, rate, uplift, roi) =>
+  '<div class="notice warn stack"><div><strong>推荐使用历史策略 ' + name + '</strong>' +
+  '<p class="sub">' + action + ' · 模拟历史实验结果</p></div><div class="kpis">' +
+  kpi('补贴率', rate, '低于 6.00% 上限') +
+  kpi('GMV uplift', uplift, '较对照组') +
+  kpi('利润 ROI', roi, '高于 0 护栏') +
+  '</div></div>';
+const strategyA = historicalStrategy('A', '高意向人群定向加补', '5.80%', '+2.40%', '0.12×');
+const strategyB = historicalStrategy('B', '下调低 ROAS 券面额，保留券覆盖', '5.35%', '−0.45%', '0.16×');
+let scenario = 'gmv';
+let minute = 0;
+let liveMetric = 'gmv';
+
+function currentReading(sample, offset) {
+  return {gmv:sample.current + offset * sample.step, spend:sample.spend + offset * sample.cost};
+}
+function forecastReading(sample, offset) {
+  return {gmv:sample.gmv + offset * sample.step / 2, spend:sample.eod + offset * sample.cost / 2};
+}
+function readingTime(offset) {
+  return '14:' + String(30 + offset).padStart(2, '0');
+}
+
+const observedCurve = [[0,0],[240,0.04],[420,0.075],[600,0.24],[720,0.53],[810,0.78]];
+const startMinute = 14 * 60 + 30;
+const endMinute = 24 * 60;
+const liveHistory = {
+  gmv: [[0,0],[240,3.6],[420,6.7],[600,18.9],[720,39.7],[810,59.6],[870,74.0],[960,82.0],[1080,88.2],[1200,94.5],[1320,99.1],[1440,101.6]],
+  spend: [[0,0],[240,0.21],[420,0.36],[600,1.14],[720,2.34],[810,3.65],[870,4.48],[960,4.96],[1080,5.27],[1200,5.53],[1320,5.75],[1440,5.89]],
+};
+function renderLiveTrend() {
+  const canvas = byId('live-chart');
+  const sample = scenarios[scenario];
+  const recent = currentReading(sample, minute)[liveMetric];
+  const predicted = forecastReading(sample, minute)[liveMetric];
+  const time = startMinute + minute;
+  const history = liveHistory[liveMetric];
+  const earlier = history.findIndex(([mark]) => mark > time);
+  const [fromTime, fromValue] = history[earlier - 1];
+  const [toTime, toValue] = history[earlier];
+  const yesterday = fromValue + (toValue - fromValue) * (time - fromTime) / (toTime - fromTime);
+  const metric = liveMetric === 'gmv' ? 'GMV' : '补贴消耗';
+  const amount = value => '¥' + fixed(value, liveMetric === 'gmv' ? 1 : 2) + ' 万';
+  byId('live-summary').textContent = readingTime(minute) + ' 累计' + metric + ' ' + amount(recent) +
+    '，昨日同期 ' + amount(yesterday) + '，预计日终 ' + amount(predicted) + '。';
+  canvas.setAttribute('aria-label', '累计' + metric + '趋势，包含今日实测、今日拟合预测和昨日同期。');
+  if (!canvas.clientWidth) return;
+
+  const current = currentReading(sample, 0)[liveMetric];
+  const actual = observedCurve.map(([mark, progress]) => [mark, current * progress]);
+  for (let step = 0; step <= minute; step++) {
+    actual.push([startMinute + step, currentReading(sample, step)[liveMetric]]);
+  }
+  const forecast = [0,0.2,0.4,0.6,0.8,1].map(progress => [
+    time + (endMinute - time) * progress,
+    recent + (predicted - recent) * progress * (1.2 - 0.2 * progress),
+  ]);
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(ratio, ratio);
+  const scaleStep = liveMetric === 'gmv' ? 20 : 2;
+  const maximum = Math.ceil(Math.max(history.at(-1)[1], predicted) / scaleStep) * scaleStep;
+  const left = 39, right = width - 22, top = 25, bottom = height - 28;
+  const x = value => left + value / endMinute * (right - left);
+  const y = value => bottom - value / maximum * (bottom - top);
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillStyle = '#47625a';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  ctx.fillText('万元', left - 6, top - 12);
+  for (const value of [0,maximum/2,maximum]) {
+    ctx.strokeStyle = '#d6e3db';
+    ctx.beginPath();
+    ctx.moveTo(left, y(value));
+    ctx.lineTo(right, y(value));
+    ctx.stroke();
+    ctx.fillText(String(value), left - 6, y(value));
+  }
+  ctx.textAlign = 'center';
+  for (const hour of [0,6,12,18,24]) {
+    ctx.fillText(String(hour).padStart(2, '0') + ':00', x(hour * 60), bottom + 16);
+  }
+  function line(points, color, dash, weight) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = weight;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(x(points[0][0]), y(points[0][1]));
+    points.slice(1).forEach(([mark, value]) => ctx.lineTo(x(mark), y(value)));
+    ctx.stroke();
+  }
+  line([[time,0],[time,maximum]], '#a2b4aa', [3,4], 1);
+  ctx.fillText(readingTime(minute), x(time), top - 12);
+  line(history, '#64736e', [2,4], 2);
+  line(forecast, '#315d9e', [6,4], 2.5);
+  line(actual, '#006c51', [], 3);
+  ctx.beginPath();
+  ctx.arc(x(time), y(recent), 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#006c51';
+  ctx.fill();
+}
+function renderToday() {
+  const sample = scenarios[scenario];
+  const {gmv:current, spend} = currentReading(sample, minute);
+  const {gmv:forecast, spend:eod} = forecastReading(sample, minute);
+  const room = limits.daily - eod;
+  const cycleAfter = limits.cycle - limits.priorSpend - eod;
+  const gmvRisk = forecast < limits.gmv;
+  const title = room < 0 ? 'GMV 预计达标，优先评估降补' : 'GMV 与预算预计达标，维持策略';
+  const action = room < 0
+    ? '预计超出日预算 ¥' + fixed(-room, 2) + ' 万。先检查低 ROAS 券，确认不会出现空券后再调整。若必须维持投放，提示运营申请追加预算。'
+    : '当前投放继续在线。若后续分钟级趋势偏离目标，再重新评估。';
+  const riskSummary = '今日 GMV 预计达成 ' + fixed(forecast / limits.gmv * 100) +
+    '%，距目标约差 ¥' + fixed(limits.gmv - forecast) + ' 万。';
+  byId('today').innerHTML = '<p class="sub">' + readingTime(minute) +
+    ' · 模拟分钟快照</p><div class="kpis">' +
+    kpi('已达成 GMV', '¥' + fixed(current) + ' 万', '日目标 ¥100 万') +
+    kpi('预计日终 GMV', '¥' + fixed(forecast) + ' 万', '达成率 ' + fixed(forecast / limits.gmv * 100) + '%') +
+    kpi('日预算已使用', fixed(spend / limits.daily * 100) + '%', '已花 ¥' + fixed(spend, 2) + ' 万') +
+    '</div>';
+  const recommended = gmvRisk ? '<p class="sub">' + riskSummary + '</p>' + strategyA :
+    notice(title, action, room < 0) + (room < 0 ? strategyB : '');
+  byId('today-actions').innerHTML = recommended +
+    '<div><h3>预算够不够用</h3>' + table(['口径','额度','判断'], [
+      ['日预算', '¥6.00 万', '预计日终花费 ¥' + fixed(eod, 2) + ' 万'],
+      ['日终预算余量', '¥' + fixed(Math.abs(room), 2) + ' 万', room < 0 ? '预测缺口' : '预测余额'],
+      ['本周期预算', '¥42.00 万', '含今日预测后剩余 ¥' + fixed(cycleAfter, 2) + ' 万'],
+    ]) + '</div>';
+  byId('report-body').innerHTML = gmvRisk || room < 0 ? recommended :
+    notice('日报推送预览', '今日 GMV 预计达成 ' + fixed(forecast / limits.gmv * 100) +
+    '%，日终预计花费 ¥' + fixed(eod, 2) + ' 万。' + title + '。') +
+    table(['结算日', '日 GMV 达成率', '日预算使用率'], [
+      ['T−4', '97.4%', '93.0%'], ['T−3', '100.3%', '95.7%'], ['T−2', '103.1%', '97.2%'],
+    ]) + '<p class="sub">待跟进事项 · 核对明日老客券的续券配置，并查看数码配件补贴集中度。</p>';
+  byId('advance').disabled = minute >= 5;
+  renderLiveTrend();
+}
+function renderSettled() {
+  byId('settled-kpis').innerHTML =
+    kpi('GMV', '¥103.1 万', '日环比 +2.8%') + kpi('ARPU', '¥48.2', '日环比 +1.6%') +
+    kpi('ROAS', '3.80×', '日环比 +0.20×') + kpi('利润 ROI', '0.08×', '护栏 ≥ 0') +
+    kpi('补贴率', '5.66%', '上限 6.00%') + kpi('RPG', '0.42', '近 28 天 +0.02');
+  byId('health-table').innerHTML = table(['健康度指标', '模拟观测'], [
+    ['补贴覆盖人群占比', '31%'], ['覆盖人群 GMV 占比', '46%'], ['覆盖人群订单占比', '39%'],
+    ['数码配件补贴 / GMV 占比', '42% / 22%'], ['近 28 天复访率', '36.1%'], ['近 28 天复购频次', '1.17 次'],
+  ]);
+}
+byId('scan').addEventListener('click', () => {
+  byId('scan-result').innerHTML = notice('2 个待处理项', '老客召回券今晚到期，明天没有接续配置。数码券仍在发放，但核销显著低于近 7 日同时段。', true) +
+    table(['券策略', '配置 / 生效', '发放 / 核销'], [
+      ['新客首购券', '已配置 · 在线', '正常 · 正常'], ['日用满减券', '已配置 · 在线', '正常 · 正常'],
+      ['老客召回券', '在线 · 明日空档', '正常 · 正常'], ['数码配件券', '已配置 · 在线', '正常 · 偏低'],
+    ]);
+});
+
+const diagnoses = {
+  industry: {title:'按行业看', heads:['行业', 'Margin 贡献', 'Take rate', 'ROAS'], rows:[
+    ['数码配件', '−0.95 pp', '4.1%', '1.6×'], ['日用百货', '+0.28 pp', '8.4%', '4.6×'],
+    ['其他行业', '−0.13 pp', '6.8%', '3.4×']], note:'数码配件贡献最大的 Margin 缺口，同时收入率和 ROAS 都低于日用百货。优先查该行业券包是否存在高面额、低边际回报的券。'},
+  audience: {title:'按人群看', heads:['人群', 'Margin 贡献', 'Take rate', 'ROAS'], rows:[
+    ['低频老客', '−0.57 pp', '5.5%', '2.0×'], ['高意向新客', '+0.05 pp', '7.2%', '4.4×'],
+    ['其他人群', '−0.28 pp', '6.0%', '3.1×']], note:'低频老客贡献较多缺口。可先和行业交叉验证，避免误伤本来钱效不错的老客召回。'},
+  price: {title:'按价格带看', heads:['价格带', 'Margin 贡献', 'Take rate', 'ROAS'], rows:[
+    ['¥0–49', '−0.61 pp', '5.2%', '2.1×'], ['¥50–99', '−0.26 pp', '6.9%', '3.5×'],
+    ['¥100+', '+0.07 pp', '8.1%', '4.2×']], note:'低价带对缺口贡献较大。当前是描述性拆解，需用实验确认调整券型后的影响。'},
+};
+const plans = {
+  a:{name:'A · 定向撤补', margin:0.92, gmv:-1.30, actualMargin:0.85, actualGmv:-1.20, actualRoi:0.06,
+    hypothesis:'下调低 ROAS 数码配件高面额券，可收窄利润缺口，同时把 GMV 损失控制在护栏内。',
+    coupon:'数码配件「满 ¥49 减 ¥8」降至「满 ¥49 减 ¥4」，保留覆盖。',
+    review:'第 2 天 GMV 较对照下降 1.12%，跌破 −1.00% 护栏，实验组随即暂停新发券。图中虚线连接的是此前已领券的结算读数。下轮可以只测试更小的券面额调整。'},
+  b:{name:'B · 跨行业迁移', margin:0.96, gmv:-0.40, actualMargin:0.87, actualGmv:-0.60, actualRoi:0.07,
+    hypothesis:'把数码配件的部分补贴转移给正 Margin 的日用百货，利用更高收入率和响应抵消撤补带来的 GMV 损失。',
+    coupon:'数码配件「满 ¥49 减 ¥8」降至「满 ¥49 减 ¥5」，差额模拟转到日用百货「满 ¥59 减 ¥5」。',
+    review:'Margin 在第 5 天转正，GMV 每天都在护栏内。第 7 天 GMV 较对照下降 0.60%，距离护栏还有 0.40 个百分点。下一轮可在更大流量和完整复购周期下验证效果。'},
+  c:{name:'C · 小步迁移', margin:0.61, gmv:-0.15, actualMargin:0.55, actualGmv:-0.20, actualRoi:0.05,
+    hypothesis:'先在低频老客与低价带交叉人群减少券面额，并补给同人群中的日用百货，优先降低 GMV 波动。',
+    coupon:'限定低频老客，数码配件「满 ¥39 减 ¥5」改为「满 ¥39 减 ¥4」，迁移预算用于日用百货「满 ¥49 减 ¥4」。',
+    review:'GMV 每天都在护栏内，但第 7 天 Margin 仍距盈亏平衡 0.25 个百分点。下轮可以测试扩大迁移范围，观察能否在 GMV 护栏内补上缺口。'},
+};
+const experiment = {step:0, dimension:'industry', plan:'b', metric:'margin'};
+const stepNames = ['目标与归因','历史回放与选方案','设计与上线','监控与复盘'];
+const marginBase = -0.8;
+const dailySamples = {
+  a:[[-0.53,-0.72,0.03],[-0.205,-1.12,0.042]],
+  b:[[-0.44,-0.35,0.034],[-0.191,-0.45,0.049],[-0.12,-0.71,0.052],
+    [-0.04,-0.63,0.058],[0.01,-0.52,0.064],[0.04,-0.57,0.067]],
+  c:[[-0.51,-0.09,0.026],[-0.415,-0.13,0.035],[-0.38,-0.18,0.038],
+    [-0.34,-0.17,0.04],[-0.30,-0.16,0.044],[-0.27,-0.18,0.048]],
+};
+const metrics = {
+  margin:{label:'策略后 Margin', limit:0, format:value=>signed(value,'%'), guard:'转正线 0.00%'},
+  gmv:{label:'GMV 较对照', limit:-1, format:value=>signed(value,'%'), guard:'GMV 护栏 −1.00%'},
+  roi:{label:'利润 ROI', limit:0, format:value=>fixed(value,2)+'×', guard:'ROI 护栏 0.00×'},
+};
+function trendReadings(plan) {
+  const selected = plans[plan];
+  const stopped = plan === 'a';
+  const daily = dailySamples[plan].map(([margin,gmv,roi], index)=>
+    ({label:'第 '+(index+1)+' 天', margin, gmv, roi}));
+  const mature = {label:stopped ? '暂停后结算' : '第 7 天',
+    margin:marginBase + selected.actualMargin, gmv:selected.actualGmv, roi:selected.actualRoi};
+  return [...daily, mature];
+}
+function trendDashboard(readings, settledAfterPause) {
+  return '<section class="dashboard stack" aria-labelledby="dashboard-title"><div><h3 id="dashboard-title">实验监控 Dashboard</h3>' +
+    '<p class="sub">按日趋势 · 模拟读数</p></div><div class="controls chart-controls" aria-label="趋势指标">' +
+    Object.entries(metrics).map(([key, item])=>'<button data-metric="'+key+'" aria-pressed="'+
+      (experiment.metric === key)+'">'+item.label+'</button>').join('') +
+    '</div><canvas id="trend-chart" class="chart" role="img"></canvas><div class="legend"><span>实验读数</span>' +
+    '<span id="trend-threshold" class="threshold"></span>' +
+    (settledAfterPause ? '<span class="settlement">停发后结算，期间未继续投放</span>' : '') +
+    '</div><details><summary>查看各时点读数</summary>' + table(['读数时点', ...Object.values(metrics).map(item=>item.label)],
+      readings.map(row=>[row.label, ...Object.entries(metrics).map(([key,item])=>item.format(row[key]))])) +
+    '</details></section>';
+}
+function drawTrend() {
+  const canvas = byId('trend-chart');
+  if (!canvas || !canvas.clientWidth) return;
+  const {plan, metric} = experiment;
+  const data = trendReadings(plan);
+  const metricInfo = metrics[metric];
+  const values = data.map(row=>row[metric]);
+  const limit = metricInfo.limit;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(ratio, ratio);
+  const min = Math.min(...values,limit);
+  const max = Math.max(...values,limit);
+  const pad = Math.max((max - min) * 0.24, metric === 'roi' ? 0.008 : 0.09);
+  const top = 24, bottom = height - 35, left = 63, right = width - 29;
+  const y = value=>bottom - (value - min + pad) / (max - min + 2 * pad) * (bottom - top);
+  const stopped = plan === 'a';
+  const compact = width < 420;
+  const x = index=>left + 14 + index/(data.length-1) * (right-left-28);
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (const value of [min-pad, (min+max)/2, max+pad]) {
+    ctx.strokeStyle = '#dbe7df';
+    ctx.beginPath();
+    ctx.moveTo(left,y(value));
+    ctx.lineTo(right,y(value));
+    ctx.stroke();
+    ctx.fillStyle = '#47625a';
+    ctx.fillText(metricInfo.format(value),left-7,y(value));
+  }
+  ctx.strokeStyle = '#a45721';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6,4]);
+  ctx.beginPath();
+  ctx.moveTo(left,y(limit));
+  ctx.lineTo(right,y(limit));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#006c51';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  const active = stopped ? data.slice(0,-1) : data;
+  ctx.moveTo(x(0),y(active[0][metric]));
+  active.slice(1).forEach((row,index)=>ctx.lineTo(x(index+1),y(row[metric])));
+  ctx.stroke();
+  if (stopped) {
+    ctx.setLineDash([2,5]);
+    ctx.beginPath();
+    ctx.moveTo(x(data.length-2),y(data.at(-2)[metric]));
+    ctx.lineTo(x(data.length-1),y(data.at(-1)[metric]));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.textAlign = 'center';
+  for (const [index, row] of data.entries()) {
+    const px = x(index);
+    const py = y(row[metric]);
+    ctx.fillStyle = '#006c51';
+    ctx.beginPath();
+    ctx.arc(px,py,4,0,Math.PI*2);
+    ctx.fill();
+    if (!compact || index === 0 || index === data.length-1) {
+      ctx.fillText(metricInfo.format(row[metric]),px,py-13);
+    }
+    if (!compact || stopped || index === 0 || index === 3 || index === data.length-1) {
+      ctx.fillStyle = '#47625a';
+      const label = compact && stopped && index === data.length-1 ? '结算' : row.label;
+      ctx.fillText(compact ? label.replaceAll(' ','') : label,px,bottom+18);
+    }
+  }
+  byId('trend-threshold').textContent = metricInfo.guard;
+  canvas.setAttribute('aria-label', metricInfo.label + '趋势。' + metricInfo.guard + '。' +
+    data.map(row=>row.label+' '+metricInfo.format(row[metric])).join('，') + '。' +
+    (stopped ? '后一个读数为暂停后的结算结果。' : ''));
+}
+const launchButton = (label, action, prominent = true) => '<button ' +
+  (prominent ? 'class="primary" ' : '') + 'data-exp="' + action + '">' + label + '</button>';
+function renderExperiment() {
+  const {step, dimension, plan} = experiment;
+  const selected = plans[plan];
+  byId('steps').innerHTML = stepNames.map((name, index) => {
+    const current = step === index ? ' aria-current="step"' : '';
+    return index === 3 ? '<li class="step-link"><button id="open-monitor"' + current + '>' + name +
+      '</button></li>' : '<li' + current + '>' + name + '</li>';
+  }).join('');
+  const stage = byId('stage');
+  if (step === 0) {
+    const diagnosis = diagnoses[dimension];
+    stage.innerHTML = '<div class="kpis">' + kpi('当前 Margin','−0.80%') + kpi('转正所需改善','超过 0.80 pp') +
+      kpi('GMV 实验护栏','≥ −1.00%','相对对照组') + '</div><div class="controls" aria-label="归因维度">' +
+      Object.entries(diagnoses).map(([key, item]) => '<button data-dimension="' + key + '" aria-pressed="' + (dimension === key) + '">' + item.title + '</button>').join('') +
+      '</div>' + table(diagnosis.heads, diagnosis.rows) + notice('归因线索', diagnosis.note) +
+      '<p class="sub">各维度分别拆解同一大盘 Margin，不能跨维度相加。</p><div class="controls">' +
+      launchButton('回放历史并生成候选方案','options') + '</div>';
+  } else if (step === 1) {
+    const forecastMargin = marginBase + selected.margin;
+    const within = selected.gmv >= -1 && forecastMargin > 0;
+    stage.innerHTML = '<div><h3>历史实验回放</h3><p class="sub">用两组模拟历史实验给候选方案做方向性估计。回放用于筛选，因果效果由新实验验证。</p></div>' +
+      table(['模拟历史实验','Margin 改善','GMV 变化'], [
+        ['低钱效数码券降面额', '+0.74 pp', '−1.25%'], ['局部向日用百货迁移', '+0.36 pp', '−0.21%'],
+      ]) + '<div class="choices" aria-label="候选方案">' +
+      Object.entries(plans).map(([key, option]) => '<button class="choice" data-plan="' + key + '" aria-pressed="' + (plan === key) +
+        '"><strong>' + option.name + '</strong><span>Margin ' + signed(option.margin, ' pp') +
+        ' · GMV ' + signed(option.gmv, '%') + '</span></button>').join('') + '</div>' +
+      notice(within ? '回放同时满足两项条件' : '回放存在未达条件', selected.hypothesis + ' 模拟策略后 Margin ' +
+        signed(forecastMargin, '%') + '。' + (selected.gmv < -1 ? 'GMV 低于护栏。' : forecastMargin <= 0 ? '距离 Margin 转正仍有缺口。' : '建议以小流量对照验证。'), !within) +
+      '<div class="controls">' + launchButton('查看实验设计','design') + launchButton('返回归因','diagnose',false) + '</div>';
+  } else if (step === 2) {
+    const aRisk = selected.gmv < -1;
+    stage.innerHTML = '<h3>' + selected.name + ' · 实验设计</h3><dl><dt>实验假设</dt><dd>' + selected.hypothesis +
+      '</dd><dt>归因依据</dt><dd>数码配件贡献 −0.95 pp 的 Margin 缺口，Take rate 4.1%，ROAS 1.6×。日用百货对应为 +0.28 pp、8.4% 和 4.6×。</dd></dl>' +
+      table(['分组','用户流量','发券策略'], [
+        ['对照组', '5%', '沿用现有满减券'], ['实验组', '5%', selected.coupon], ['其他用户', '90%', '保持现有策略，不进入读数'],
+      ]) + notice('上线前检查', '同用户持续分桶，跨行业券资格去重，保留有效券覆盖。主指标为 Margin，GMV 较对照 ≥ −1.00%，利润 ROI ≥ 0。GMV 触线时暂停。') +
+      (aRisk ? notice('该方案预测已触及 GMV 风险', '监控与复盘会展示触线后的暂停和结算读数。', true) : '') +
+      '<div class="controls">' + launchButton('查看实验结果','monitor') + launchButton('返回选方案','options',false) + '</div>';
+  } else {
+    const stopped = plan === 'a';
+    const readings = trendReadings(plan);
+    const {gmv, margin, roi} = readings.at(-1);
+    stage.innerHTML = '<h3 id="monitor-title" tabindex="-1">' + selected.name + '</h3><div class="kpis">' +
+      kpi('模拟策略后 Margin', signed(margin, '%'), '基线 −0.80%') +
+      kpi('GMV 较对照', signed(gmv, '%'), '护栏 ≥ −1.00%') +
+      kpi('利润 ROI', fixed(roi, 2) + '×', '护栏 ≥ 0') + '</div>' +
+      trendDashboard(readings, stopped) +
+      '<section class="stack" aria-labelledby="experiment-report"><h3 id="experiment-report">实验数据报告解读</h3>' +
+      notice(stopped ? '结论 · GMV 跌破护栏，实验暂停' :
+        margin > 0 ? '结论 · Margin 转正，GMV 守住护栏' : '结论 · Margin 仍有缺口',
+        selected.review, stopped || margin <= 0) + '</section>' +
+      '<div class="controls">' + launchButton('重新选择实验方案','options') +
+      launchButton('回到目标与归因','diagnose',false) + '</div>';
+    drawTrend();
+  }
+}
+function openMonitoring() {
+  experiment.step = 3;
+  experiment.metric = 'margin';
+  renderExperiment();
+  byId('monitor-title').focus({preventScroll:true});
+}
+byId('steps').addEventListener('click', event => {
+  if (event.target.id === 'open-monitor') openMonitoring();
+});
+byId('stage').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const {dimension, plan, exp, metric} = button.dataset;
+  if (exp === 'monitor') {
+    openMonitoring();
+    return;
+  }
+  if (metric) {
+    experiment.metric = metric;
+    byId('stage').querySelectorAll('[data-metric]').forEach(item=>
+      item.setAttribute('aria-pressed',item.dataset.metric === metric));
+    drawTrend();
+    return;
+  }
+  if (dimension) experiment.dimension = dimension;
+  if (plan) experiment.plan = plan;
+  if (exp === 'diagnose') experiment.step = 0;
+  if (exp === 'options') experiment.step = 1;
+  if (exp === 'design') experiment.step = 2;
+  renderExperiment();
+  const newFocus = dimension || plan
+    ? byId('stage').querySelector('[aria-pressed="true"]')
+    : byId('stage').querySelector('button.primary');
+  newFocus?.focus({preventScroll:true});
+});
+document.querySelector('.main-nav').addEventListener('click', event => {
+  const view = event.target.dataset.view;
+  if (!view) return;
+  document.querySelectorAll('[data-view]').forEach(button =>
+    button.setAttribute('aria-pressed', button.dataset.view === view));
+  byId('ops').hidden = view !== 'ops';
+  byId('experiment').hidden = view !== 'experiment';
+  if (view === 'experiment') drawTrend();
+  else renderLiveTrend();
+});
+window.addEventListener('resize', () => {
+  drawTrend();
+  renderLiveTrend();
+});
+function selectLiveMetric(metric) {
+  liveMetric = metric;
+  byId('live-metrics').querySelectorAll('button').forEach(button =>
+    button.setAttribute('aria-pressed', button.dataset.liveMetric === metric));
+}
+byId('live-metrics').addEventListener('click', event => {
+  const metric = event.target.dataset.liveMetric;
+  if (metric) {
+    selectLiveMetric(metric);
+    renderLiveTrend();
+  }
+});
+byId('ops').addEventListener('click', event => {
+  const key = event.target.dataset.scenario;
+  if (key) {
+    scenario = key;
+    minute = 0;
+    selectLiveMetric(key === 'overspend' ? 'spend' : 'gmv');
+    document.querySelectorAll('[data-scenario]').forEach(button =>
+      button.setAttribute('aria-pressed', button.dataset.scenario === key));
+  } else if (event.target.id === 'advance' && minute < 5) {
+    minute++;
+  } else return;
+  renderToday();
+});
+renderToday();
+renderSettled();
+renderExperiment();
+</script>
+</html>
