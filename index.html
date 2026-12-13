@@ -31,22 +31,28 @@ main{padding:19px 0 30px}
 .controls,.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .main-nav{margin-bottom:16px}
 .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px}
-.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(245px,1fr);gap:13px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(320px,1fr);gap:14px;align-items:start}
 .stack>*+*{margin-top:14px}
 .sub{color:var(--muted);font-size:.92rem;margin-top:4px}
 .kpis,.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.kpi{background:#edf6f0;border-radius:10px;padding:10px 12px;min-width:0}
-.kpi span{display:block;color:var(--muted);font-size:.875rem}
-.kpi strong{display:block;font-size:clamp(1rem,2.45vw,1.47rem);font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}
-.kpi small{display:block;color:var(--muted);margin-top:3px;font-size:.875rem}
+.kpi{background:#edf6f0;border-radius:10px;padding:10px 11px;min-width:0}
+.kpi span{display:block;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.kpi strong{display:block;font-size:clamp(.98rem,1.9vw,1.35rem);font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}
+.kpi small{display:block;color:var(--muted);margin-top:3px;font-size:.82rem}
+#settled-kpis .kpi strong{font-size:clamp(.95rem,1.45vw,1.18rem)}
 .notice{background:#ecf7ef;border-left:4px solid #528f6a;border-radius:7px;padding:9px 12px}
 .notice.warn{background:#fff3e4;border-color:#c67838}
 .notice strong{display:block}
 .notice p{margin-top:3px}
 .table{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.915rem}
-th,td{padding:7px 9px;border-bottom:1px solid #e1ebe5;text-align:left;white-space:nowrap}
-th{color:var(--muted);font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:7px 9px;border-bottom:1px solid #e1ebe5;text-align:left;vertical-align:top;line-height:1.45}
+thead th{color:var(--muted);font-weight:650;white-space:nowrap}
+tbody th{color:var(--ink);font-weight:650;white-space:nowrap}
+td{white-space:normal;overflow-wrap:break-word}
+.side-panel table{font-size:.85rem}
+.side-panel th,.side-panel td{padding:6px 7px}
+.side-panel thead th,.side-panel tbody th{white-space:normal}
 table .risk{color:var(--amber);font-weight:700}
 section[hidden]{display:none}
 .steps{list-style:none;padding:0;margin:0;color:var(--muted);gap:7px}
@@ -76,8 +82,9 @@ ul{margin:6px 0;padding-left:1.3rem}
 dl{margin:0}
 dt{font-weight:700}
 dd{margin:0 0 9px;color:var(--muted)}
-@media(max-width:740px){.wrap{width:calc(100% - 26px)}.grid{grid-template-columns:1fr}.panel{padding:15px}.hero{padding-bottom:25px}}
-@media(max-width:450px){.choices{grid-template-columns:1fr}.kpi{padding:7px}.kpi span,.kpi small{font-size:.78rem}}
+@media(max-width:920px){.grid{grid-template-columns:1fr}}
+@media(max-width:740px){.wrap{width:calc(100% - 26px)}.panel{padding:15px}.hero{padding-bottom:25px}}
+@media(max-width:480px){.choices{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:8px}.kpi span,.kpi small{font-size:.78rem}}
 </style>
 <header>
   <div class="wrap hero">
@@ -120,13 +127,13 @@ dd{margin:0 0 9px;color:var(--muted)}
       </details>
     </div>
     <div class="stack">
-      <section class="panel stack" aria-labelledby="health-title">
+      <section class="panel stack side-panel" aria-labelledby="health-title">
         <div><h2 id="health-title">T+2 经营健康度</h2><p class="sub">最近完整结算日 · 较前一结算日</p></div>
         <div class="kpis" id="settled-kpis"></div>
         <div class="notice warn"><strong>补贴集中度偏高</strong><p>数码配件使用 42% 的补贴，贡献 22% 的 GMV。ROI 为正，建议检查集中投放是否影响长期活跃。</p></div>
         <details><summary>查看补贴健康与长期复购</summary><div class="table" id="health-table"></div><p class="sub">长期观察 RPG、复访和复购频次，避免用当天的 GMV 变化推断长期效果。</p></details>
       </section>
-      <section class="panel stack" aria-labelledby="scan-title">
+      <section class="panel stack side-panel" aria-labelledby="scan-title">
         <div><h2 id="scan-title">券策略巡检</h2><p class="sub">检查全量策略的配置、在线、发放与核销。</p></div>
         <div class="controls"><button id="scan" class="primary">扫描 4 个券策略</button></div>
         <div id="scan-result" aria-live="polite"></div>
@@ -294,9 +301,14 @@ function renderToday() {
       ['日终预算余量', '¥' + fixed(Math.abs(room), 2) + ' 万', room < 0 ? '预测缺口' : '预测余额'],
       ['本周期预算', '¥42.00 万', '含今日预测后剩余 ¥' + fixed(cycleAfter, 2) + ' 万'],
     ]) + '</div>';
-  byId('report-body').innerHTML = gmvRisk || room < 0 ? recommended :
-    notice('日报推送预览', '今日 GMV 预计达成 ' + fixed(forecast / limits.gmv * 100) +
-    '%，日终预计花费 ¥' + fixed(eod, 2) + ' 万。' + title + '。') +
+  const pushAdvice = gmvRisk
+    ? '建议优先评估历史策略 A（高意向人群定向加补，模拟 GMV uplift +2.40%，利润 ROI 0.12×）。'
+    : room < 0
+      ? '建议优先评估历史策略 B（下调低 ROAS 券面额、保留覆盖，模拟补贴率降至 5.35%，利润 ROI 0.16×）。'
+      : title + '。';
+  byId('report-body').innerHTML =
+    notice('【' + readingTime(minute) + ' 策略日报推送】', '今日 GMV 预计达成 ' + fixed(forecast / limits.gmv * 100) +
+    '%，日终预计花费 ¥' + fixed(eod, 2) + ' 万（日预算 ¥' + fixed(limits.daily, 2) + ' 万）。' + pushAdvice, gmvRisk || room < 0) +
     table(['结算日', '日 GMV 达成率', '日预算使用率'], [
       ['T−4', '97.4%', '93.0%'], ['T−3', '100.3%', '95.7%'], ['T−2', '103.1%', '97.2%'],
     ]) + '<p class="sub">待跟进事项 · 核对明日老客券的续券配置，并查看数码配件补贴集中度。</p>';
@@ -322,13 +334,13 @@ byId('scan').addEventListener('click', () => {
 });
 
 const diagnoses = {
-  industry: {title:'按行业看', heads:['行业', 'Margin 贡献', 'Take rate', 'ROAS'], rows:[
+  industry: {title:'按行业看', heads:['行业', 'Margin 贡献', 'Take rate（收入率）', 'ROAS'], rows:[
     ['数码配件', '−0.95 pp', '4.1%', '1.6×'], ['日用百货', '+0.28 pp', '8.4%', '4.6×'],
-    ['其他行业', '−0.13 pp', '6.8%', '3.4×']], note:'数码配件贡献最大的 Margin 缺口，同时收入率和 ROAS 都低于日用百货。优先查该行业券包是否存在高面额、低边际回报的券。'},
-  audience: {title:'按人群看', heads:['人群', 'Margin 贡献', 'Take rate', 'ROAS'], rows:[
+    ['其他行业', '−0.13 pp', '6.8%', '3.4×']], note:'数码配件贡献最大的 Margin 缺口，同时 Take rate（收入率）和 ROAS 都低于日用百货。优先查该行业券包是否存在高面额、低边际回报的券。'},
+  audience: {title:'按人群看', heads:['人群', 'Margin 贡献', 'Take rate（收入率）', 'ROAS'], rows:[
     ['低频老客', '−0.57 pp', '5.5%', '2.0×'], ['高意向新客', '+0.05 pp', '7.2%', '4.4×'],
-    ['其他人群', '−0.28 pp', '6.0%', '3.1×']], note:'低频老客贡献较多缺口。可先和行业交叉验证，避免误伤本来钱效不错的老客召回。'},
-  price: {title:'按价格带看', heads:['价格带', 'Margin 贡献', 'Take rate', 'ROAS'], rows:[
+    ['其他人群', '−0.28 pp', '6.0%', '3.1×']], note:'低频老客贡献较多缺口。可先和行业交叉验证，避免误伤本来 ROI 不错的老客召回。'},
+  price: {title:'按价格带看', heads:['价格带', 'Margin 贡献', 'Take rate（收入率）', 'ROAS'], rows:[
     ['¥0–49', '−0.61 pp', '5.2%', '2.1×'], ['¥50–99', '−0.26 pp', '6.9%', '3.5×'],
     ['¥100+', '+0.07 pp', '8.1%', '4.2×']], note:'低价带对缺口贡献较大。当前是描述性拆解，需用实验确认调整券型后的影响。'},
 };
@@ -338,7 +350,7 @@ const plans = {
     coupon:'数码配件「满 ¥49 减 ¥8」降至「满 ¥49 减 ¥4」，保留覆盖。',
     review:'第 2 天 GMV 较对照下降 1.12%，跌破 −1.00% 护栏，实验组随即暂停新发券。图中虚线连接的是此前已领券的结算读数。下轮可以只测试更小的券面额调整。'},
   b:{name:'B · 跨行业迁移', margin:0.96, gmv:-0.40, actualMargin:0.87, actualGmv:-0.60, actualRoi:0.07,
-    hypothesis:'把数码配件的部分补贴转移给正 Margin 的日用百货，利用更高收入率和响应抵消撤补带来的 GMV 损失。',
+    hypothesis:'把数码配件的部分补贴转移给正 Margin 的日用百货，利用更高 Take rate（收入率）和响应抵消撤补带来的 GMV 损失。',
     coupon:'数码配件「满 ¥49 减 ¥8」降至「满 ¥49 减 ¥5」，差额模拟转到日用百货「满 ¥59 减 ¥5」。',
     review:'Margin 在第 5 天转正，GMV 每天都在护栏内。第 7 天 GMV 较对照下降 0.60%，距离护栏还有 0.40 个百分点。下一轮可在更大流量和完整复购周期下验证效果。'},
   c:{name:'C · 小步迁移', margin:0.61, gmv:-0.15, actualMargin:0.55, actualGmv:-0.20, actualRoi:0.05,
@@ -487,12 +499,12 @@ function renderExperiment() {
     const within = selected.gmv >= -1 && forecastMargin > 0;
     stage.innerHTML = '<div><h3>历史实验回放</h3><p class="sub">用两组模拟历史实验给候选方案做方向性估计。回放用于筛选，因果效果由新实验验证。</p></div>' +
       table(['模拟历史实验','Margin 改善','GMV 变化'], [
-        ['低钱效数码券降面额', '+0.74 pp', '−1.25%'], ['局部向日用百货迁移', '+0.36 pp', '−0.21%'],
+        ['低 ROI 数码券降面额', '+0.74 pp', '−1.25%'], ['局部向日用百货迁移', '+0.36 pp', '−0.21%'],
       ]) + '<div class="choices" aria-label="候选方案">' +
       Object.entries(plans).map(([key, option]) => '<button class="choice" data-plan="' + key + '" aria-pressed="' + (plan === key) +
         '"><strong>' + option.name + '</strong><span>Margin ' + signed(option.margin, ' pp') +
         ' · GMV ' + signed(option.gmv, '%') + '</span></button>').join('') + '</div>' +
-      notice(within ? '回放同时满足两项条件' : '回放存在未达条件', selected.hypothesis + ' 模拟策略后 Margin ' +
+      notice(within ? '回放同时满足两项条件' : '回放存在未达条件', selected.hypothesis + '模拟策略后 Margin ' +
         signed(forecastMargin, '%') + '。' + (selected.gmv < -1 ? 'GMV 低于护栏。' : forecastMargin <= 0 ? '距离 Margin 转正仍有缺口。' : '建议以小流量对照验证。'), !within) +
       '<div class="controls">' + launchButton('查看实验设计','design') + launchButton('返回归因','diagnose',false) + '</div>';
   } else if (step === 2) {
